@@ -57,8 +57,11 @@
   .head h2 { font-size: 15px; font-weight: 600; }
 
   .eps { list-style: none; margin: 0; padding: 0; }
-  .ep { display: grid; grid-template-columns: 48px 1fr auto; gap: 4px 20px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--line); }
-  .ep .no { font-family: var(--mono); font-size: 13px; color: var(--grey); font-variant-numeric: tabular-nums; }
+  .ep { display: grid; grid-template-columns: 128px 1fr auto; gap: 6px 22px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .ep .thumb { display: block; width: 128px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: var(--line); }
+  .ep .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+  .ep .thumb:hover img { transform: scale(1.04); }
+  .ep .thumb span { display: grid; place-items: center; height: 100%; font-family: var(--mono); font-size: 13px; color: var(--grey); }
   .ep .title { min-width: 0; display: grid; gap: 6px; }
   .ep h3 { margin: 0; font-size: 19px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.3; }
   .ep .meta { font-size: 14px; color: var(--grey); font-variant-numeric: tabular-nums; }
@@ -100,8 +103,9 @@
     .photo { width: 112px; }
     header .wrap { flex-wrap: wrap; row-gap: 10px; }
     nav { gap: 14px; font-size: 14px; }
-    .ep { grid-template-columns: 36px 1fr; }
-    .ep .go { grid-column: 2; padding-top: 6px; }
+    .ep { grid-template-columns: 96px 1fr; gap: 6px 16px; align-items: start; }
+    .ep .thumb { width: 96px; }
+    .ep .go { grid-column: 2; padding-top: 4px; }
   }
 </style>
 
@@ -192,8 +196,8 @@
   // Vlastní doplnění (host, délka, odkaz na Spotify) pište do souboru episodes.json, ne sem; tento seznam se při buildu přepíše.
   const EXAMPLES = false;
   const EPISODES = /* EPISODES:START */[
-    {"no": 2, "title": "Pražskej serfovej klub", "guest": "Matyáš Menšík", "date": "2026-11-11", "length": "39 min", "youtube": "https://www.youtube.com/watch?v=7GM8buY5kcc", "spotify": "https://podcasters.spotify.com/pod/show/michal-andera5/episodes/Praskej-serfovej-klub-e3s7c2u"},
-    {"no": 1, "title": "Coworking Meandr Řevnice", "guest": "Bashka, kapitánka Meandru", "date": "2026-11-08", "length": "41 min", "youtube": "https://www.youtube.com/watch?v=JRo8RGZOHmM", "spotify": "https://podcasters.spotify.com/pod/show/michal-andera5/episodes/Coworking-Meandr-evnice-e3rjqla"}
+    {"no": 2, "title": "Pražskej serfovej klub", "guest": "Matyáš Menšík", "date": "2026-11-11", "length": "39 min", "youtube": "https://www.youtube.com/watch?v=7GM8buY5kcc", "spotify": "https://podcasters.spotify.com/pod/show/michal-andera5/episodes/Praskej-serfovej-klub-e3s7c2u", "thumb": "thumbs/7GM8buY5kcc.jpg"},
+    {"no": 1, "title": "Coworking Meandr Řevnice", "guest": "Bashka, kapitánka Meandru", "date": "2026-11-08", "length": "41 min", "youtube": "https://www.youtube.com/watch?v=JRo8RGZOHmM", "spotify": "https://podcasters.spotify.com/pod/show/michal-andera5/episodes/Coworking-Meandr-evnice-e3rjqla", "thumb": "thumbs/JRo8RGZOHmM.jpg"}
   ]/* EPISODES:END */;
   // ===== Konec upravitelné části =====
 
@@ -224,10 +228,12 @@
   $("count").textContent = n + " " + (n === 1 ? "díl" : n > 1 && n < 5 ? "díly" : "dílů");
   $("eps").innerHTML = EPISODES.map((ep, i) => `
     <li class="ep">
-      <span class="no">${String(ep.no).padStart(2, "0")}</span>
+      <a class="thumb" href="${esc(ep.youtube || ep.spotify || SHOW.youtube)}" target="_blank" rel="noopener" aria-label="Díl ${ep.no}: ${esc(ep.title)}">${ep.thumb
+        ? `<img src="${esc(ep.thumb)}" alt="" loading="lazy" width="320" height="180">`
+        : `<span>${String(ep.no).padStart(2, "0")}</span>`}</a>
       <div class="title">
         <h3>${esc(ep.title)}</h3>
-        <span class="meta">${i === 0 ? '<span class="new">Nový · </span>' : ""}${[esc(ep.guest), fmtDate(ep.date), esc(ep.length)].filter(Boolean).join(" · ")}</span>
+        <span class="meta">${i === 0 ? '<span class="new">Nový · </span>' : ""}${[`Díl ${ep.no}`, esc(ep.guest), fmtDate(ep.date), esc(ep.length)].filter(Boolean).join(" · ")}</span>
       </div>
       <div class="go">
         <a href="${esc(ep.spotify || SHOW.spotify)}" target="_blank" rel="noopener" aria-label="Díl ${ep.no} na Spotify">Spotify ↗</a>

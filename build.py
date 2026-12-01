@@ -20,6 +20,7 @@ SPOTIFY_RSS = "https://anchor.fm/s/1197614ec/podcast/rss"
 
 ROOT = Path(__file__).parent
 PAGE = ROOT / "index.html"
+THUMBS = ROOT / "thumbs"  # episode images downloaded from YouTube, served from our own site
 EXTRAS = ROOT / "episodes.json"  # hand-written additions per episode title: guest, length, spotify
 MARK = re.compile(r"/\* EPISODES:START \*/.*?/\* EPISODES:END \*/", re.S)
 
@@ -76,6 +77,27 @@ def spotify_episodes():
         }
 
 
+def thumbnail(youtube_url):
+    """Download the episode's YouTube image once; returns its path on our site, or "" if unavailable."""
+    m = re.search(r"[?&]v=([\w-]{6,})", youtube_url or "")
+    if not m:
+        return ""
+    path = THUMBS / f"{m.group(1)}.jpg"
+    if not path.exists():
+        try:
+            # mqdefault is 320x180 (16:9) without the black bars of the default image
+            req = urllib.request.Request(f"https://i.ytimg.com/vi/{m.group(1)}/mqdefault.jpg",
+                                         headers={"User-Agent": "komunit-site-build"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = r.read()
+        except Exception as e:
+            print(f"No image for {youtube_url} ({e})")
+            return ""
+        THUMBS.mkdir(exist_ok=True)
+        path.write_bytes(data)
+    return f"thumbs/{path.name}"
+
+
 def collect():
     episodes = {}
     for source in (spotify_episodes(), youtube_episodes()):
@@ -92,6 +114,7 @@ def collect():
         row = {"no": no, "title": ep["title"], "guest": "", "date": ep["date"], "length": ep.get("length", ""),
                "youtube": ep.get("youtube", ""), "spotify": ep.get("spotify", "")}
         row.update({f: v for f, v in extras.get(k, {}).items() if f in row})
+        row["thumb"] = thumbnail(row["youtube"])
         out.append(row)
     return list(reversed(out))  # newest first
 
@@ -135,6 +158,10 @@ def build():
     (out / "CNAME").write_text("komunit.cz\n", encoding="utf-8")  # used by GitHub Pages; harmless elsewhere
     for img in ROOT.glob("*.jpg"):  # photos used by the page, e.g. michal.jpg
         (out / img.name).write_bytes(img.read_bytes())
+    if THUMBS.exists():
+        (out / "thumbs").mkdir(exist_ok=True)
+        for img in THUMBS.glob("*.jpg"):
+            (out / "thumbs" / img.name).write_bytes(img.read_bytes())
     print(f"Wrote {out / 'index.html'}")
 
 
