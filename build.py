@@ -107,6 +107,15 @@ def collect():
             merged.update({k: v for k, v in ep.items() if k not in ("title", "date") and v})
     extras = json.loads(EXTRAS.read_text(encoding="utf-8")) if EXTRAS.exists() else {}
     extras = {key(t): v for t, v in extras.items()}
+    # An episode titled differently on YouTube and Spotify shows up twice. Giving its YouTube link in
+    # episodes.json (under the title to keep) joins the two.
+    for k, extra in extras.items():
+        for other in [o for o in episodes if o != k and k in episodes and extra.get("youtube")
+                      and episodes[o].get("youtube") == extra["youtube"]]:
+            dup = episodes.pop(other)
+            episodes[k]["date"] = min(episodes[k]["date"], dup["date"])
+            for f, v in dup.items():
+                episodes[k].setdefault(f, v)
 
     ordered = sorted(episodes.items(), key=lambda kv: kv[1]["date"])
     out = []
